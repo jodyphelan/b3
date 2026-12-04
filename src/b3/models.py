@@ -148,3 +148,9 @@ class UqcmeResult(BaseModel):
     passed_rules: str | None = None
     skipped_rules: str | None = None
     missing_qc_fields: str | None = None
+
+
+class ChewbbacaResult(BaseModel):
+    software_version: str
+    schema: str
+    allele_calls: list[str] = []

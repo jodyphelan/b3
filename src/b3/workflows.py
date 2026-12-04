@@ -1,3 +1,5 @@
+import csv
+import json
 import logging
 import os
 
@@ -7,6 +9,7 @@ from b3.tools.kraken2 import job_kraken2
 from b3.tools.pmlst import job_pmlst
 from b3.tools.shovill import job_shovill
 from b3.tools.ssiamb import job_ssiamb
+from b3.tools.chewbbaca import job_chewbbaca
 import typer
 from pathlib import Path
 from typing import Annotated
@@ -35,6 +38,55 @@ def get_dbs(db_dir: Path):
         "plasmidfinder": db_dir / "plasmidfinder_db",
         "kraken2": db_dir / "2024-10-09T124501Z_minikraken2_v2_8GB"
     }
+
+@app.command()
+def chewbbaca(
+    input_file: Annotated[Path, typer.Argument(help="Input directory containing FASTA files", callback=get_absolute_path)],
+    output_tsv: Annotated[Path, typer.Argument(help="Output directory for chewBBACA results", callback=get_absolute_path)],
+    schema_dir: Annotated[Path, typer.Argument(help="Path to the chewBBACA schema directory", callback=get_absolute_path)],
+    threads: Annotated[int, typer.Option(help="Number of threads to use")] = 1,
+    docker: Annotated[bool, typer.Option(help="Run in Docker", is_flag=True)] = False,
+    conda: Annotated[bool, typer.Option(help="Run in a Conda environment", is_flag=True)] = False,
+):
+    """Run chewBBACA workflow."""
+    input_dir = input_file.parent
+
+    if output_tsv.parent.exists() is False:
+        output_tsv.parent.mkdir(parents=True, exist_ok=True)
+
+    with temporary_directory():
+        tmpdir = Path("chewbbaca")
+        result = job_chewbbaca(
+            input_dir=input_dir,
+            output_dir=tmpdir,
+            schema_dir=schema_dir,
+            threads=threads,
+            docker=docker,
+            conda=conda
+        )
+        
+        rows = [
+            {
+                'key': 'b3:chewbbaca:version',
+                'value': result.software_version
+            },
+            {
+                'key': 'b3:chewbbaca:schema',
+                'value': result.schema
+            },
+            {
+                'key': 'b3:chewbbaca:alleles',
+                'value': ",".join(result.allele_calls)
+            }
+        ]
+
+        with open(output_tsv, "w") as f:
+            writer = csv.DictWriter(f, fieldnames=rows[0].keys(), delimiter="\t")
+            writer.writeheader()
+            writer.writerows(rows)
+       
+
+    return result
 
 @app.command()
 def bifrost_ONT(

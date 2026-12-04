@@ -5,7 +5,7 @@ import typer
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 from .jobs import app as jobs_app
@@ -28,7 +28,8 @@ from .tools import (
     kraken2,
     bracken,
     pmlst,
-    uqcme
+    uqcme,
+    chewbbaca,
 )
 
 # automatically show help when no command is provided

@@ -4,7 +4,6 @@ Pathogen Profiler NG package.
 import typer
 import logging
 
-from .tools.chewbbaca import chewbbaca
 logging.basicConfig(level=logging.DEBUG)
 
 __version__ = "0.3.0"
@@ -32,6 +31,7 @@ from .tools import (
     pmlst,
     uqcme,
 )
+from .tools.chewbbaca import chewbbaca
 
 # automatically show help when no command is provided
 app = typer.Typer(

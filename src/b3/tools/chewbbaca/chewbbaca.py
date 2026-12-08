@@ -1,5 +1,8 @@
+import logging
+
+from b3.constants import PIXI_ENV_BASE_PATH
 from b3.jobs import app
-from b3.utils import get_absolute_path, run_in_docker, run_in_conda
+from b3.utils import get_absolute_path, get_pixi_toml_file, get_platform, run_cmd, run_in_docker, run_in_conda, run_in_pixi, deploy_pixi_env
 from pathlib import Path
 import csv
 from typing import Annotated
@@ -7,9 +10,12 @@ import typer
 from b3.models import ChewbbacaResult
 import json
 import sys
+import shutil
+
 
 DOCKER_CONTAINER = "chewbbaca"
-CONDA_ENV_NAME = "/Users/b508086/miniforge3/envs/ssi-chewbbaca"
+PIXI_ENV_NAME = "ssi-chewbbaca"
+CONDA_ENV_NAME = "ssi-chewbbaca"
 
 def parse_chewbbaca_result(output_dir: Path, version: str, schema: str) -> ChewbbacaResult:
     results_alleles_path = output_dir / "results_alleles.tsv"
@@ -39,8 +45,7 @@ def job_chewbbaca(
     output_dir: Annotated[Path, "Output directory for chewBBACA results"],
     schema_dir: Annotated[Path, "Path to the chewBBACA schema directory"],
     threads: Annotated[int, "Number of threads to use"] = 1,
-    docker: Annotated[bool, "Whether to run chewBBACA inside a Docker container"] = False,
-    conda: Annotated[bool, "Whether to run chewBBACA inside a Conda environment"] = False,
+    execution_mode: Annotated[str, "Execution mode: 'docker', 'conda', or 'pixi'"] = "pixi"
 ):
 
     # chewBBACA.py  AlleleCall --schema-directory schemas/test_listeria  --output-directory out4 --input-files test_data
@@ -55,20 +60,22 @@ def job_chewbbaca(
     version_cmd = [
         "chewBBACA.py", "--version"
     ]
-    if docker:
+    if execution_mode == "docker":
         raise NotImplementedError("Running chewBBACA inside Docker is not yet implemented.")
         # cmd = run_in_docker(cmd, DOCKER_CONTAINER)
-    if conda:
+    elif execution_mode == "conda":
         run_in_conda(cmd, CONDA_ENV_NAME)
         version = run_in_conda(version_cmd, CONDA_ENV_NAME).stdout.strip().split()[-1]
+    elif execution_mode == "pixi":
+        run_in_pixi(cmd, PIXI_ENV_NAME)
+        version = run_in_pixi(version_cmd, PIXI_ENV_NAME).stdout.strip().split()[-1]
+    else:
+        raise ValueError(f"Unsupported execution mode: {execution_mode}")
         
     schema = schema_dir.name
     result = parse_chewbbaca_result(output_dir, version, schema)
-    typer.echo(f"chewBBACA result parsed successfully: {result}")
+
     return result
-
-
-
 
 
 def get_available_schemas(schema_base_dir: Path):
@@ -97,3 +104,17 @@ def list_available_schemas(schema_base_dir: Path):
         schema_full_path = schema_base_dir / schema['name']
         schema_full_path = schema_full_path.absolute()
         sys.stdout.write(f"{schema['species']}\t{schema['name']}\t{schema_full_path}\n")
+
+
+
+
+@app.command("deploy-chewbbaca-pixi-env", help="Deploy the Pixi environment for chewBBACA.")
+def deploy_chewbbaca_pixi_env(
+    pixi_env_base_path: Path = PIXI_ENV_BASE_PATH
+):
+    """Deploy the Pixi environment for chewBBACA."""
+    toml_file = get_pixi_toml_file(Path(__file__).parent)
+    additional_commands = [
+        ["install-fork"]
+    ]
+    return deploy_pixi_env(PIXI_ENV_NAME, toml_file=toml_file, pixi_env_base_path=pixi_env_base_path, additional_commands=additional_commands)

@@ -10,6 +10,7 @@ import tempfile
 from typing import Optional
 import typer
 from pathlib import Path
+import shutil
 import logging
 from b3.constants import PLASMIDFINDER_DB, AMRFINDER_DB
 
@@ -207,3 +208,64 @@ def run_in_conda(
     logging.info("Running Conda command: %s", " ".join(conda_cmd))
     result = sp.run(conda_cmd, check=True, capture_output=True, text=True)
     return result
+
+def get_platform() -> str:
+    """
+    Return the current platform string.
+    """
+    import platform
+    return platform.system().lower()
+
+def deploy_pixi_env(
+    env_name: str, 
+    toml_file: Path, 
+    pixi_env_base_path: Path = Path(sys.base_prefix + f"/pixi_envs/"), 
+    additional_commands: list = []
+):
+    """Deploy the specified Pixi environment using the given TOML file."""
+    pixi_project_dir = pixi_env_base_path / env_name
+    if not pixi_project_dir.exists():
+        pixi_project_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(toml_file, pixi_project_dir / "pixi.toml")
+    logging.info("Copied TOML file '%s' to '%s'", toml_file, pixi_project_dir / "pixi.toml")
+    install_cmd = ["pixi", "install", "-m", str(pixi_project_dir)]
+    logging.info("Installing Pixi environment with command: %s", " ".join(install_cmd))
+    result = run_cmd(install_cmd)
+    for cmd in additional_commands:
+        full_cmd = ["pixi", "run", "-m", str(pixi_project_dir)] + cmd
+        logging.info("Running additional command: %s", full_cmd)
+        result = run_cmd(full_cmd)
+    return result
+
+def get_pixi_toml_file(directory: Path):
+    platform = get_platform()
+    if platform == "darwin":
+        toml_file = directory / "pixi.darwin.toml"
+    elif platform == "linux":
+        toml_file = directory / "pixi.linux.toml"
+    else:
+        raise ValueError(f"Unsupported platform: {platform}")
+    if not toml_file.exists():
+        raise FileNotFoundError(f"Pixi TOML file not found: {toml_file}")
+    return toml_file
+
+def run_in_pixi(
+    cmd: list[str | Path],
+    pixi_env_name: str,
+    pixi_env_base_path: Path = Path(sys.base_prefix + f"/pixi_envs/"),
+) -> subprocess.CompletedProcess:
+    """
+    Run a command inside a specified Pixi environment.
+    Return the stdout and stderr of the command executed inside the Pixi environment.
+    """
+    pixi_env_path = pixi_env_base_path / pixi_env_name
+    if not pixi_env_path.exists():
+        raise FileNotFoundError(f"Pixi environment not found: {pixi_env_path}")
+    pixi_cmd = ["pixi", "run", "-m", str(pixi_env_path)]
+
+    pixi_cmd.extend(str(arg) for arg in cmd)
+    logging.info("Running Pixi command: %s", " ".join(pixi_cmd))
+    result = sp.run(pixi_cmd, check=True, capture_output=True, text=True)
+    return result
+
+

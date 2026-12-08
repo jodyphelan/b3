@@ -3,9 +3,11 @@ Pathogen Profiler NG package.
 """
 import typer
 import logging
+
+from .tools.chewbbaca import chewbbaca
 logging.basicConfig(level=logging.DEBUG)
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 
 from .jobs import app as jobs_app
@@ -29,7 +31,6 @@ from .tools import (
     bracken,
     pmlst,
     uqcme,
-    chewbbaca,
 )
 
 # automatically show help when no command is provided

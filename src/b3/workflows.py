@@ -9,7 +9,7 @@ from b3.tools.kraken2 import job_kraken2
 from b3.tools.pmlst import job_pmlst
 from b3.tools.shovill import job_shovill
 from b3.tools.ssiamb import job_ssiamb
-from b3.tools.chewbbaca import job_chewbbaca
+from b3.tools.chewbbaca.chewbbaca import job_chewbbaca
 import typer
 from pathlib import Path
 from typing import Annotated

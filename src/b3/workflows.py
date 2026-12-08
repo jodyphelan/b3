@@ -45,8 +45,7 @@ def chewbbaca(
     output_tsv: Annotated[Path, typer.Argument(help="Output directory for chewBBACA results", callback=get_absolute_path)],
     schema_dir: Annotated[Path, typer.Argument(help="Path to the chewBBACA schema directory", callback=get_absolute_path)],
     threads: Annotated[int, typer.Option(help="Number of threads to use")] = 1,
-    docker: Annotated[bool, typer.Option(help="Run in Docker", is_flag=True)] = False,
-    conda: Annotated[bool, typer.Option(help="Run in a Conda environment", is_flag=True)] = False,
+    execution_mode: Annotated[str, typer.Option(help="Execution mode: docker or conda")] = "pixi",
 ):
     """Run chewBBACA workflow."""
     input_dir = input_file.parent
@@ -61,8 +60,7 @@ def chewbbaca(
             output_dir=tmpdir,
             schema_dir=schema_dir,
             threads=threads,
-            docker=docker,
-            conda=conda
+            execution_mode=execution_mode
         )
         
         rows = [

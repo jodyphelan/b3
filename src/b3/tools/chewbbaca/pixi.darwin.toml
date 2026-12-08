@@ -1,0 +1,15 @@
+[workspace]
+authors = []
+channels = ["conda-forge","bioconda"]
+name = "ssi-chewbbaca"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+install-fork = "python -m pip install --no-deps --force-reinstall git+https://github.com/ssi-dk/chewBBACA.git@c53cf60"
+
+[dependencies]
+chewbbaca = ">=3.5.4,<4"
+pip = ">=26.3,<27"
+python = "3.11.*"
+
